@@ -26,6 +26,8 @@ USE_IN_MEMORY_DB=1
 
 `npm test` 可執行規則與多人同時操作測試，`npm run build` 可檢查正式版本建置。要執行瀏覽器測試，先執行 `npx playwright install chromium`，再執行 `npm run test:e2e`；測試會啟動獨立的本機暫存房間，不會連線到 Neon。執行前請先停止此專案的其他 Next.js 開發伺服器。
 
+推送到 `main` 或建立 Pull Request 時，GitHub Actions 會自動執行規則測試、正式建置及瀏覽器測試。
+
 重新整理後會嘗試找回同一個分頁的房間身分；短暫斷線時會自動重試。若離線過久，仍可能需要重新加入。
 
 ## 部署與進度
