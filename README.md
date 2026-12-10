@@ -24,9 +24,11 @@ USE_IN_MEMORY_DB=1
 
 若要使用 Neon，將 `.env.local` 的 `DATABASE_URL` 改成 Neon 連線字串，設定 `USE_IN_MEMORY_DB=0`，執行 `npm run db:init` 初始化資料表，然後重新啟動開發伺服器。不要將 `.env.local` 或資料庫連線字串提交到 GitHub。
 
-`npm test` 可執行規則與多人同時操作測試，`npm run build` 可檢查正式版本建置。要執行瀏覽器測試，先執行 `npx playwright install chromium`，再執行 `npm run test:e2e`；測試會啟動獨立的本機暫存房間，不會連線到 Neon。執行前請先停止此專案的其他 Next.js 開發伺服器。
+`npm test` 可執行規則與多人同時操作測試，其中 PostgreSQL 儲存路徑會在隔離的本機資料庫及模擬的 Neon HTTP 介面中驗證，不會連線到實際 Neon。`npm run build` 可檢查正式版本建置。要執行瀏覽器測試，先執行 `npx playwright install chromium`，再執行 `npm run test:e2e`；測試會啟動獨立的本機暫存房間，不會連線到 Neon。執行前請先停止此專案的其他 Next.js 開發伺服器。
 
 推送到 `main` 或建立 Pull Request 時，GitHub Actions 會自動執行規則測試、正式建置及瀏覽器測試。
+
+需要驗證真實 Neon 資料庫時，可在 `.env.local` 設定正確的 `DATABASE_URL`，再執行 `npm run test:neon`。測試會建立並清理一個專用房間，驗證多人同時加入及操作；它不會使用本機暫存模式。
 
 重新整理後會嘗試找回同一個分頁的房間身分；短暫斷線時會自動重試。若離線過久，仍可能需要重新加入。
 
