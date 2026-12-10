@@ -88,3 +88,21 @@ test("小挑戰每題只能回答一次，星星不影響勝負且下一局歸�
   act(room, "host", { type: "start" }, 13_000);
   assert.ok(room.players.every((member) => member.stars === 0 && member.lastChallengeSlot === null));
 });
+
+test("只有房主能在回合外選擇有效時間，倒數與小挑戰依設定同步", () => {
+  const room = roomWith("host", "guest");
+  assert.throws(() => act(room, "guest", { type: "configure", durationMs: 30_000 }), /房主/);
+  assert.throws(() => act(room, "host", { type: "configure", durationMs: 45_000 }), /可用的回合時間/);
+  act(room, "host", { type: "configure", durationMs: 30_000 });
+  act(room, "host", { type: "start" });
+  assert.equal(room.endsAt, 31_000);
+  assert.equal(currentChallenge(room, 1_000).slot, 0);
+  assert.equal(currentChallenge(room, 11_000).slot, 1);
+  assert.throws(() => act(room, "host", { type: "configure", durationMs: 90_000 }, 2_000), /已經開始/);
+  assert.equal(advanceRoom(room, 31_000), true);
+  assert.deepEqual(room.winnerIds, ["host", "guest"]);
+  act(room, "host", { type: "configure", durationMs: 90_000 }, 32_000);
+  act(room, "host", { type: "start" }, 32_000);
+  assert.equal(room.endsAt, 122_000);
+  assert.equal(currentChallenge(room, 32_000).slot, 0);
+});

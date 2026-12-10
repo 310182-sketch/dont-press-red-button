@@ -1,19 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { currentChallenge, TAUNTS } from "../lib/game.js";
+import { currentChallenge, ROUND_DURATION_MS, ROUND_DURATIONS_MS, TAUNTS } from "../lib/game.js";
 
 const TEMPTATIONS = [
-  "只要按一下，就一下下。",
-  "這麼漂亮的按鈕，不按可惜嗎？",
-  "有傳聞說，按下去會有神秘獎勵……",
-  "偷偷按，其他人應該不會發現吧？",
-  "你確定你的手指沒有自己的想法？",
-  "按鈕表示：我等你很久了。",
-  "最後的機會！不按真的不可惜嗎？",
-  "你的自制力還剩多少呢？",
-  "也許這次按下去不會出局？",
-  "不要看它。不要想它。不要……",
+  { message: "只要按一下，就一下下。", label: "按我" },
+  { message: "這麼漂亮的按鈕，不按可惜嗎？", label: "摸一下" },
+  { message: "有傳聞說，按下去會有神秘獎勵……", label: "領獎" },
+  { message: "偷偷按，其他人應該不會發現吧？", label: "偷偷按" },
+  { message: "你確定你的手指沒有自己的想法？", label: "試試看" },
+  { message: "按鈕表示：我等你很久了。", label: "點這裡" },
+  { message: "限時寶箱出現！裡面會是什麼呢？", label: "開寶箱" },
+  { message: "你的自制力還剩多少呢？", label: "測試一下" },
+  { message: "也許這次按下去不會出局？", label: "真的嗎？" },
+  { message: "不要看它。不要想它。不要……", label: "就一次" },
 ];
 
 async function request(url, options = {}) {
@@ -52,6 +52,16 @@ function PlayerList({ room, selfId }) {
       ))}
     </div>
   );
+}
+
+function RoundSettings({ room, isHost, busy, onChange }) {
+  const duration = room.durationMs ?? ROUND_DURATION_MS;
+  return <div className="round-settings">
+    <span>{isHost ? "設定每局時間" : "本局時間由房主設定"}</span>
+    <div className="round-options" role="group" aria-label="回合時間">
+      {ROUND_DURATIONS_MS.map((value) => <button key={value} type="button" aria-pressed={duration === value} disabled={!isHost || !!busy} onClick={() => onChange(value)}>{value / 1_000} 秒</button>)}
+    </div>
+  </div>;
 }
 
 export default function Home() {
@@ -187,8 +197,9 @@ export default function Home() {
   const isHost = room?.hostId === identity?.playerId;
   const now = clockRef.current.serverNow + (typeof performance !== "undefined" ? performance.now() - clockRef.current.at : 0);
   void clockTick;
-  const seconds = room?.phase === "playing" ? Math.max(0, Math.ceil((room.endsAt - now) / 1_000)) : 60;
-  const temptationIndex = Math.min(TEMPTATIONS.length - 1, Math.floor((60 - seconds) / 6));
+  const roundSeconds = (room?.durationMs ?? ROUND_DURATION_MS) / 1_000;
+  const seconds = room?.phase === "playing" ? Math.max(0, Math.ceil((room.endsAt - now) / 1_000)) : roundSeconds;
+  const temptationIndex = Math.floor(Math.max(0, roundSeconds - seconds) / 6) % TEMPTATIONS.length;
   const temptation = TEMPTATIONS[temptationIndex];
   const challenge = currentChallenge(room, now);
   const challengeAnswered = challenge && me?.lastChallengeSlot === challenge.slot;
@@ -207,7 +218,7 @@ export default function Home() {
             <div className="eyebrow"><span>✦</span> 一場關於自制力的挑戰</div>
             <h1>拜託，<br /><span>不要按下去。</span></h1>
             <p className="lead">一顆紅色按鈕，一群忍耐中的朋友。<br />你能撐到最後嗎？</p>
-            <div className="rule-strip"><span>👥 <b>2–8 人</b></span><span>⏱ <b>60 秒</b></span><span>✕ <b>按下就出局</b></span></div>
+            <div className="rule-strip"><span>👥 <b>2–8 人</b></span><span>⏱ <b>30–90 秒</b></span><span>✕ <b>按下就出局</b></span></div>
             <div className="landing-button" aria-hidden="true"><span className="button-ring"><span className="red-button decorative"><span /></span></span><span className="button-caption">真的不要按喔！</span><span className="spark spark-one">✦</span><span className="spark spark-two">✳</span></div>
           </div>
           <div className="join-card">
@@ -236,11 +247,11 @@ export default function Home() {
             </aside>
             <div className="game-panel">
               {room.phase === "waiting" ? (
-                <><span className="phase-pill">準備好了嗎？</span><h2>人到齊就開始</h2><p>至少 2 人才能開始。<br />記住：按下紅色按鈕就會出局。</p><div className="waiting-art" aria-hidden="true"><span className="button-ring"><span className="red-button decorative"><span /></span></span></div>{isHost ? <button className="primary-button start-button" disabled={!!busy || room.players.length < 2} onClick={() => action("start")}>開始挑戰 <span>→</span></button> : <div className="waiting-label"><span className="status-dot" /> 等待房主開始遊戲</div>}</>
+                <><span className="phase-pill">準備好了嗎？</span><h2>人到齊就開始</h2><p>至少 2 人才能開始。<br />記住：按下紅色按鈕就會出局。</p><RoundSettings room={room} isHost={isHost} busy={busy} onChange={(durationMs) => action("configure", { durationMs })} /><div className="waiting-art" aria-hidden="true"><span className="button-ring"><span className="red-button decorative"><span /></span></span></div>{isHost ? <button className="primary-button start-button" disabled={!!busy || room.players.length < 2} onClick={() => action("start")}>開始挑戰 <span>→</span></button> : <div className="waiting-label"><span className="status-dot" /> 等待房主開始遊戲</div>}</>
               ) : room.phase === "playing" ? (
-                <><span className="phase-pill">{me?.eliminated ? "你已出局，繼續觀戰" : "手指，請冷靜。"}</span><div className="timer" aria-label={`剩下 ${seconds} 秒`}><span>{String(seconds).padStart(2, "0")}</span><small>秒</small></div><div className="timer-track"><span style={{ width: `${(seconds / 60) * 100}%` }} /></div><p className="temptation" aria-live="polite">「{temptation}」</p><div className={`game-button-wrap effect-${temptationIndex % 3}`}><span className="spark spark-one">✦</span><span className="spark spark-two">✳</span><span className="button-ring"><button className="red-button" aria-label="按下紅色按鈕會立即出局" disabled={!!busy || me?.eliminated} onClick={() => action("press", { round: room.round })}><span>按我</span></button></span></div>{me?.eliminated ? <div className="taunt-area"><p>傳個訊息，干擾還在忍的人：</p><div className="taunt-buttons">{TAUNTS.map((message) => <button key={message} disabled={!!busy} onClick={() => action("taunt", { message })}>{message}</button>)}</div></div> : <><p className="bottom-hint">按下紅色按鈕就會出局，你可以忍住的！</p>{challenge && <div className="challenge-card"><div className="challenge-heading"><span>✧ 小挑戰</span><strong>✦ {me?.stars ?? 0}</strong></div><p>找到「{challenge.target.label}」{challenge.target.symbol}</p><div className="challenge-choices">{challenge.choices.map((choice) => <button key={choice.id} aria-label={`選擇${choice.label}`} disabled={!!busy || challengeAnswered} onClick={() => action("challenge", { round: room.round, slot: challenge.slot, choice: choice.id })}><span aria-hidden="true">{choice.symbol}</span><small>{choice.label}</small></button>)}</div><span className="challenge-note" role="status">{challengeAnswered ? (me.lastChallengeCorrect ? "答對了，獲得一顆星！" : "答錯了，等等再試下一題。") : "每 10 秒換題，星星不影響勝負。"}</span></div>}</>}{room.taunts.length > 0 && <div className="latest-taunt"><strong>{room.taunts.at(-1).name}</strong>：{room.taunts.at(-1).message}</div>}</>
+                <><span className="phase-pill">{me?.eliminated ? "你已出局，繼續觀戰" : "手指，請冷靜。"}</span><div className="timer" aria-label={`剩下 ${seconds} 秒`}><span>{String(seconds).padStart(2, "0")}</span><small>秒</small></div><div className="timer-track"><span style={{ width: `${(seconds / roundSeconds) * 100}%` }} /></div><p className="temptation" aria-live="polite">「{temptation.message}」</p><div className={`game-button-wrap effect-${temptationIndex % 3}`}><span className="spark spark-one">✦</span><span className="spark spark-two">✳</span><span className="button-ring"><button className="red-button" aria-label="按下紅色按鈕會立即出局" disabled={!!busy || me?.eliminated} onClick={() => action("press", { round: room.round })}><span>{temptation.label}</span></button></span></div>{me?.eliminated ? <div className="taunt-area"><p>傳個訊息，干擾還在忍的人：</p><div className="taunt-buttons">{TAUNTS.map((message) => <button key={message} disabled={!!busy} onClick={() => action("taunt", { message })}>{message}</button>)}</div></div> : <><p className="bottom-hint">按下紅色按鈕就會出局，你可以忍住的！</p>{challenge && <div className="challenge-card"><div className="challenge-heading"><span>✧ 小挑戰</span><strong>✦ {me?.stars ?? 0}</strong></div><p>找到「{challenge.target.label}」{challenge.target.symbol}</p><div className="challenge-choices">{challenge.choices.map((choice) => <button key={choice.id} aria-label={`選擇${choice.label}`} disabled={!!busy || challengeAnswered} onClick={() => action("challenge", { round: room.round, slot: challenge.slot, choice: choice.id })}><span aria-hidden="true">{choice.symbol}</span><small>{choice.label}</small></button>)}</div><span className="challenge-note" role="status">{challengeAnswered ? (me.lastChallengeCorrect ? "答對了，獲得一顆星！" : "答錯了，等等再試下一題。") : "每 10 秒換題，星星不影響勝負。"}</span></div>}</>}{room.taunts.length > 0 && <div className="latest-taunt"><strong>{room.taunts.at(-1).name}</strong>：{room.taunts.at(-1).message}</div>}</>
               ) : (
-                <><span className="phase-pill">本回合結束</span><div className="result-emoji" aria-hidden="true">✺</div><h2>{winners.length ? (winners.length === 1 ? "最後的忍者！" : "一起忍住了！") : "這次沒有人留下"}</h2><p className="winners">{winners.length ? winners.join("、") : "再來一局看看？"}</p><p>恭喜每一位努力忍住的朋友。</p>{isHost ? <button className="primary-button start-button" disabled={!!busy || room.players.length < 2} onClick={() => action("start")}>再玩一次 <span>↻</span></button> : <div className="waiting-label"><span className="status-dot" /> 等待房主開始下一局</div>}</>
+                <><span className="phase-pill">本回合結束</span><div className="result-emoji" aria-hidden="true">✺</div><h2>{winners.length ? (winners.length === 1 ? "最後的忍者！" : "一起忍住了！") : "這次沒有人留下"}</h2><p className="winners">{winners.length ? winners.join("、") : "再來一局看看？"}</p><p>恭喜每一位努力忍住的朋友。</p><RoundSettings room={room} isHost={isHost} busy={busy} onChange={(durationMs) => action("configure", { durationMs })} />{isHost ? <button className="primary-button start-button" disabled={!!busy || room.players.length < 2} onClick={() => action("start")}>再玩一次 <span>↻</span></button> : <div className="waiting-label"><span className="status-dot" /> 等待房主開始下一局</div>}</>
               )}
               {notice && <p className="notice room-notice" role="status">{notice}</p>}
             </div>

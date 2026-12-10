@@ -98,6 +98,11 @@ footer span { padding: 0 8px; color: #d4af83; }
 .game-panel h2 { margin-top: 17px; font-size: 27px; letter-spacing: -.05em; }
 .game-panel > p:not(.notice):not(.temptation):not(.winners) { margin-top: 10px; color: #98a29a; font-size: 12px; line-height: 1.9; }
 .waiting-art { display: grid; place-items: center; margin: 40px auto 25px; transform: scale(.85) rotate(-8deg); }
+.round-settings { margin-top: 20px; color: #93a195; font-size: 11px; font-weight: 700; }
+.round-options { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+.round-options button { min-width: 65px; padding: 8px 11px; border: 1px solid #e6ece2; border-radius: 8px; background: #fafbf8; color: #819184; font-size: 11px; font-weight: 800; }
+.round-options button[aria-pressed="true"] { border-color: #9bc9a0; background: #eaf6e9; color: #518a58; }
+.round-options button:disabled { opacity: 1; cursor: default; }
 .start-button { max-width: 240px; margin-top: auto; }
 .waiting-label { margin-top: auto; padding: 16px; color: #91a092; font-size: 12px; font-weight: 700; }
 .timer { margin-top: 13px; font-size: 55px; font-weight: 900; letter-spacing: -.08em; line-height: 1; }.timer small { margin-left: 7px; color: #aab4aa; font-size: 12px; letter-spacing: 0; }
