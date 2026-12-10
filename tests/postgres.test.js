@@ -12,6 +12,7 @@ await database.exec(await readFile(new URL("../db/schema.sql", import.meta.url),
 process.env.DATABASE_URL = "postgresql://test:fake@unit.neon.tech/neondb?sslmode=require";
 process.env.NODE_ENV = "test";
 process.env.USE_IN_MEMORY_DB = "0";
+let responseDelayMs = 0;
 neonConfig.fetchFunction = async (_url, options) => {
   const { query, params } = JSON.parse(options.body);
   try {
@@ -20,6 +21,7 @@ neonConfig.fetchFunction = async (_url, options) => {
       if (value === null) return null;
       return typeof value === "string" ? value : JSON.stringify(value);
     }));
+    if (responseDelayMs) await new Promise((resolve) => setTimeout(resolve, responseDelayMs));
     return new Response(JSON.stringify({
       fields: result.fields,
       rows,
@@ -49,6 +51,21 @@ test("PostgreSQL 儲存路徑支援多人同時加入及操作", async () => {
   for (const guest of guests) await performAction(host.room.code, guest.playerId, guest.token, { type: "leave" });
   await performAction(host.room.code, host.playerId, host.token, { type: "leave" });
   await assert.rejects(getRoom(host.room.code), /找不到房間/);
+});
+
+test("資料庫寫入較慢時，回傳的伺服器時間反映已經過的時間", async () => {
+  const host = await createNewRoom("房主");
+  const guest = await joinExistingRoom(host.room.code, "朋友");
+  try {
+    responseDelayMs = 80;
+    const started = await performAction(host.room.code, host.playerId, host.token, { type: "start" });
+    const startTime = started.room.endsAt - started.room.durationMs;
+    assert.ok(started.serverNow - startTime >= 70, "伺服器時間需包含儲存所花費的時間");
+  } finally {
+    responseDelayMs = 0;
+    await performAction(host.room.code, guest.playerId, guest.token, { type: "leave" });
+    await performAction(host.room.code, host.playerId, host.token, { type: "leave" });
+  }
 });
 
 test("Neon 驗證指令會完成併發操作並只清理自己的測試房間", async () => {
