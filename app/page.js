@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { currentChallenge, ROUND_DURATION_MS, ROUND_DURATIONS_MS, TAUNTS } from "../lib/game.js";
+import { playCue } from "../lib/sound.js";
 
 const TEMPTATIONS = [
   { message: "只要按一下，就一下下。", label: "按我" },
@@ -73,9 +74,60 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [clockTick, setClockTick] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [theme, setTheme] = useState("day");
+  const [soundEnabled, setSoundEnabled] = useState(false);
   const identityRef = useRef(null);
   const revisionRef = useRef(0);
   const clockRef = useRef({ serverNow: 0, at: 0 });
+  const audioRef = useRef(null);
+  const soundRef = useRef(false);
+  const previousSoundState = useRef(null);
+  const previousSecond = useRef(null);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("red-button-theme") === "night") {
+        document.documentElement.dataset.theme = "night";
+        setTheme("night");
+      }
+    } catch { /* The game still works when browser storage is unavailable. */ }
+    return () => { if (audioRef.current) audioRef.current.close().catch(() => {}); };
+  }, []);
+
+  const toggleTheme = () => {
+    const next = theme === "day" ? "night" : "day";
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("red-button-theme", next); } catch { /* Appearance remains available for this visit. */ }
+  };
+
+  const sound = useCallback((name) => {
+    if (!soundRef.current) return;
+    try { playCue(audioRef.current, name); } catch { /* Sound is optional; gameplay must continue. */ }
+  }, []);
+
+  const toggleSound = async () => {
+    if (soundRef.current) {
+      soundRef.current = false;
+      setSoundEnabled(false);
+      return;
+    }
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) throw new Error("Audio unavailable");
+      const context = audioRef.current ?? new AudioContextClass();
+      audioRef.current = context;
+      if (context.state === "suspended") await context.resume();
+      if (context.state !== "running") throw new Error("Audio unavailable");
+      soundRef.current = true;
+      setSoundEnabled(true);
+      sound("enable");
+    } catch {
+      soundRef.current = false;
+      setSoundEnabled(false);
+      setNotice("音效暫時無法使用，仍可正常遊玩。");
+    }
+  };
 
   const reset = useCallback((message = "") => {
     identityRef.current = null;
@@ -205,11 +257,29 @@ export default function Home() {
   const challengeAnswered = challenge && me?.lastChallengeSlot === challenge.slot;
   const winners = room?.players.filter((player) => room.winnerIds.includes(player.id)).map((player) => player.name) || [];
 
+  useEffect(() => {
+    const previous = previousSoundState.current;
+    if (!room || !me) { previousSoundState.current = null; return; }
+    if (previous) {
+      if (room.phase === "playing" && (previous.phase !== "playing" || previous.round !== room.round)) sound("start");
+      else if (!previous.eliminated && me.eliminated) sound("out");
+      else if (previous.phase === "playing" && room.phase === "finished") sound("finish");
+      else if (previous.round === room.round && (me.stars ?? 0) > previous.stars) sound("star");
+    }
+    previousSoundState.current = { phase: room.phase, round: room.round, eliminated: me.eliminated, stars: me.stars ?? 0 };
+  }, [room?.phase, room?.round, me?.eliminated, me?.stars, sound]);
+
+  useEffect(() => {
+    if (room?.phase !== "playing") { previousSecond.current = null; return; }
+    if (seconds > 0 && seconds <= 5 && previousSecond.current !== seconds) sound("tick");
+    previousSecond.current = seconds;
+  }, [room?.phase, seconds, sound]);
+
   return (
     <main className="site-shell">
       <header className="site-header">
         <a className="brand" href="/" aria-label="不要按紅色按鈕首頁"><ButtonMark /><span>不要按<span className="brand-red">紅色</span>按鈕</span></a>
-        <span className="header-note"><span className="status-dot" /> 一起玩的心理戰</span>
+        <div className="header-actions"><span className="header-note"><span className="status-dot" /> 一起玩的心理戰</span><button className="header-control" type="button" onClick={toggleTheme} aria-label={`切換至${theme === "day" ? "夜晚" : "日間"}風格`}>{theme === "day" ? "☾ 夜晚" : "☼ 日間"}</button><button className="header-control" type="button" aria-pressed={soundEnabled} onClick={toggleSound}>♪ 音效{soundEnabled ? "開" : "關"}</button></div>
       </header>
 
       {!room ? (

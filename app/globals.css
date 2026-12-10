@@ -14,6 +14,10 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .button-mark { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fbe2dd; }
 .button-mark span { width: 16px; height: 16px; border-radius: 50%; background: var(--red); box-shadow: 0 3px 0 #d43d35, inset 0 2px 2px #ffaaa1; }
 .header-note { color: #7d8a81; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+.header-actions { display: flex; align-items: center; gap: 12px; }
+.header-control { padding: 7px 10px; border: 1px solid #e5e9df; border-radius: 8px; background: transparent; color: #718076; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.header-control:hover { background: #eef3eb; }
+.header-control[aria-pressed="true"] { border-color: #a4cba6; color: #53845c; }
 .status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; background: #75ba83; box-shadow: 0 0 0 4px #e1f1df; }
 .landing { width: 100%; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: min(10vw, 130px); align-items: center; padding: 64px 0 82px; }
 .intro { position: relative; min-height: 550px; padding-top: 25px; }
@@ -135,4 +139,21 @@ footer span { padding: 0 8px; color: #d4af83; }
 @media (max-width: 640px) { .site-shell { padding: 0 5%; }.site-header { height: 72px; }.brand { font-size: 15px; }.header-note { font-size: 10px; }.landing { display: flex; flex-direction: column; align-items: stretch; gap: 25px; padding: 35px 0 50px; }.intro { min-height: 350px; padding-top: 0; }.intro h1 { margin: 14px 0; font-size: 42px; }.lead { font-size: 13px; }.rule-strip { margin-top: 19px; gap: 7px; }.rule-strip span { padding: 7px 9px; font-size: 10px; }.landing-button { left: auto; right: 6%; bottom: -3px; transform: rotate(-9deg) scale(.67); transform-origin: bottom right; }.join-card { padding: 27px; }.room-page { padding-top: 34px; }.room-layout { display: flex; flex-direction: column; }.room-sidebar { padding: 18px; }.players-heading { margin-top: 18px; }.players { grid-template-columns: repeat(2, minmax(0, 1fr)); }.player { min-width: 0; }.game-panel { min-height: 500px; padding: 28px 18px; }.room-topline h1 { font-size: 32px; }.room-topline .text-button { white-space: nowrap; } }
 @media (max-width: 640px) { .room-layout.is-playing .game-panel { order: -1; } }
 @media (max-width: 440px) { .players { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .header-note { display: none; }.header-actions { gap: 5px; }.header-control { padding: 7px; font-size: 10px; } }
+
+html[data-theme="night"] { --ink: #f0edf4; --muted: #bbb9c7; --paper: #171821; --line: #343441; color-scheme: dark; }
+html[data-theme="night"] .join-card, html[data-theme="night"] .room-sidebar, html[data-theme="night"] .game-panel { background: #22232e; border-color: #3b3b4a; box-shadow: 0 14px 50px #0003; }
+html[data-theme="night"] .header-control { border-color: #49495a; color: #d3cfd9; }
+html[data-theme="night"] .header-control:hover, html[data-theme="night"] .rule-strip span, html[data-theme="night"] .player, html[data-theme="night"] .room-code-box, html[data-theme="night"] .challenge-card { background: #2d2e3b; border-color: #454655; }
+html[data-theme="night"] .rule-strip, html[data-theme="night"] .challenge-card p, html[data-theme="night"] label { color: #dbd9e3; }
+html[data-theme="night"] .eyebrow, html[data-theme="night"] .challenge-heading, html[data-theme="night"] .round-settings { color: #a8c7aa; }
+html[data-theme="night"] .lead, html[data-theme="night"] .header-note, html[data-theme="night"] .game-panel > p:not(.notice):not(.temptation):not(.winners) { color: #bbb9c7; }
+html[data-theme="night"] input, html[data-theme="night"] .challenge-choices button, html[data-theme="night"] .round-options button { background: #343544; border-color: #4d4f5e; color: #edeaf2; }
+html[data-theme="night"] input::placeholder { color: #aaa9b9; }
+html[data-theme="night"] .secondary-button, html[data-theme="night"] .phase-pill, html[data-theme="night"] .round-options button[aria-pressed="true"] { background: #344b3e; color: #c7e9ca; }
+html[data-theme="night"] .copy-button, html[data-theme="night"] .taunt-buttons button, html[data-theme="night"] .latest-taunt { background: #3e3740; color: #f2c1ad; }
+html[data-theme="night"] .button-ring { background: #47414a; box-shadow: 0 8px 0 #37323c, inset 0 3px 4px #ffffff15; }
+html[data-theme="night"] .timer-track { background: #454554; }
+html[data-theme="night"] .empty-player { border-color: #4b4b58; color: #aaa9b9; }
+html[data-theme="night"] .notice, html[data-theme="night"] .temptation { color: #ffae9d; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
