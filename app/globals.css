@@ -86,6 +86,10 @@ footer span { padding: 0 8px; color: #d4af83; }
 .you { color: #a3ada2; font-weight: 500; }
 .host-tag, .player-status { margin-left: auto; padding: 4px 6px; border-radius: 5px; background: #edf4e9; color: #739276; font-size: 9px; font-weight: 800; white-space: nowrap; }
 .host-tag + .player-status { margin-left: 0; }
+.player-stars { margin-left: auto; color: #d79a49; font-size: 10px; font-weight: 800; white-space: nowrap; }
+.player-stars + .player-status { margin-left: 0; }
+.host-tag:has(+ .player-stars) { margin-left: auto; }
+.host-tag + .player-stars { margin-left: 0; }
 .player-status.out { background: #fbeae7; color: #c87a70; }.player-status.alive { background: #e7f3e6; color: #6c9d6d; }
 .empty-player { color: #bac2b9; border: 1px dashed #e9ede6; font-size: 11px; }.empty-player span { display: grid; place-items: center; width: 31px; color: #c5cdc2; font-size: 19px; }
 .sidebar-hint { margin-top: 26px; color: #a5b1a3; font-size: 11px; line-height: 1.8; }
@@ -107,6 +111,16 @@ footer span { padding: 0 8px; color: #d4af83; }
 @keyframes tempting-grow { 50% { transform: scale(1.07); } }
 @keyframes tempting-wiggle { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
 .game-panel .bottom-hint { margin-top: 15px !important; }
+.challenge-card { width: min(100%, 330px); margin-top: 18px; padding: 15px; border: 1px solid #e8eee3; border-radius: 14px; background: #f8fbf5; text-align: left; }
+.challenge-heading { display: flex; justify-content: space-between; color: #77967a; font-size: 11px; font-weight: 800; }
+.challenge-heading strong { color: #cf9949; }
+.challenge-card p { margin: 10px 0; color: #56615b; font-size: 13px; font-weight: 800; }
+.challenge-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.challenge-choices button { min-height: 54px; border: 1px solid #e2eae0; border-radius: 9px; background: white; color: #6e9875; }
+.challenge-choices button:not(:disabled):hover { border-color: #8abb93; background: #eef8eb; }
+.challenge-choices button span, .challenge-choices button small { display: block; }
+.challenge-choices button span { font-size: 19px; line-height: 1.1; }.challenge-choices button small { margin-top: 3px; font-size: 10px; font-weight: 700; }
+.challenge-note { display: block; min-height: 17px; margin-top: 9px; color: #8f9e8f; font-size: 10px; }
 .taunt-area { margin-top: 12px; }.taunt-area p { margin-bottom: 10px; color: #9ba69c; font-size: 11px; }.taunt-buttons { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; max-width: 470px; }.taunt-buttons button { padding: 7px 10px; border: 0; border-radius: 7px; color: #aa7968; background: #fff2ea; font-size: 10px; }
 .latest-taunt { margin-top: 14px; padding: 10px 15px; border-radius: 10px; color: #a36f60; background: #fff5ef; font-size: 11px; }
 .result-emoji { margin: 32px 0 3px; color: #f5b85f; font-size: 90px; line-height: 1; }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { advanceRoom, applyAction, createRoom, joinRoom, publicRoom, PRESENCE_TIMEOUT_MS, ROUND_DURATION_MS } from "../lib/game.js";
+import { advanceRoom, applyAction, CHALLENGE_CHOICES, CHALLENGE_INTERVAL_MS, createRoom, currentChallenge, joinRoom, publicRoom, PRESENCE_TIMEOUT_MS, ROUND_DURATION_MS } from "../lib/game.js";
 
 const player = (id) => ({ id, name: id, tokenHash: `secret-${id}` });
 const roomWith = (...ids) => {
@@ -63,4 +63,28 @@ test("長時間離線的房主會被移除並轉移房主身分", () => {
   assert.equal(advanceRoom(room, 1_000 + PRESENCE_TIMEOUT_MS), true);
   assert.equal(room.hostId, "guest");
   assert.deepEqual(room.players.map((member) => member.id), ["guest"]);
+});
+
+test("小挑戰每題只能回答一次，星星不影響勝負且下一局歸零", () => {
+  const room = roomWith("host", "guest", "third");
+  act(room, "host", { type: "start" });
+  const first = currentChallenge(room, 1_000);
+  const correct = { type: "challenge", round: 1, slot: first.slot, choice: first.target.id };
+  act(room, "guest", correct, 1_001);
+  assert.equal(room.players[1].stars, 1);
+  assert.throws(() => act(room, "guest", correct, 1_002), /已經回答/);
+  assert.throws(() => act(room, "guest", correct, 1_000 + CHALLENGE_INTERVAL_MS), /這一題已經結束/);
+
+  const second = currentChallenge(room, 1_000 + CHALLENGE_INTERVAL_MS);
+  const wrong = CHALLENGE_CHOICES.find((choice) => choice.id !== second.target.id);
+  act(room, "guest", { type: "challenge", round: 1, slot: second.slot, choice: wrong.id }, 1_000 + CHALLENGE_INTERVAL_MS);
+  assert.equal(room.players[1].lastChallengeCorrect, false);
+  assert.equal(room.players[1].stars, 1);
+
+  act(room, "guest", { type: "press", round: 1 }, 12_000);
+  assert.throws(() => act(room, "guest", { type: "challenge", round: 1, slot: second.slot, choice: second.target.id }, 12_001), /存活的玩家/);
+  act(room, "third", { type: "press", round: 1 }, 12_002);
+  assert.deepEqual(room.winnerIds, ["host"]);
+  act(room, "host", { type: "start" }, 13_000);
+  assert.ok(room.players.every((member) => member.stars === 0 && member.lastChallengeSlot === null));
 });
