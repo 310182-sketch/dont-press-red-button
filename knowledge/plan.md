@@ -71,5 +71,5 @@ flowchart LR
 - [x] 暫時斷線或重新整理時保留房間身分，連線恢復後自動回到房間。
 - [x] 加入可重複執行的多人遊戲及斷線恢復瀏覽器測試。
 - [x] 設定 GitHub Actions，在推送及 Pull Request 時執行測試與建置。
-- [ ] 確認 GitHub Actions 首次執行結果。
+- [x] 確認 GitHub Actions 首次執行成功（[執行結果](https://github.com/310182-sketch/dont-press-red-button/actions/runs/48447556966)）。
 - [ ] 視實際遊玩需求評估伺服器、配對、長時間斷線恢復與遊戲紀錄。
