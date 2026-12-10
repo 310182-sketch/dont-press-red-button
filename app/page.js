@@ -132,7 +132,7 @@ export default function Home() {
   const reset = useCallback((message = "") => {
     identityRef.current = null;
     revisionRef.current = 0;
-    sessionStorage.removeItem("red-button-session");
+    try { sessionStorage.removeItem("red-button-session"); } catch { /* The browser may restrict storage. */ }
     setIdentity(null);
     setRoom(null);
     setNotice(message);
@@ -163,9 +163,14 @@ export default function Home() {
         identityRef.current = saved;
         setIdentity(saved);
         setName(saved.name || "");
-        request(`/api/rooms/${saved.code}`).then((data) => accept(data, saved.code)).catch((error) => reset(error.message));
+        setCode(saved.code);
+        request(`/api/rooms/${saved.code}`).then((data) => accept(data, saved.code)).catch((error) => {
+          if (identityRef.current?.playerId !== saved.playerId) return;
+          if (error.status === 404 || error.status === 400) reset(error.message);
+          else setNotice("連線暫時中斷，正在重新連線……");
+        });
       }
-    } catch { sessionStorage.removeItem("red-button-session"); }
+    } catch { try { sessionStorage.removeItem("red-button-session"); } catch { /* Storage is optional. */ } }
   }, [accept, reset]);
 
   useEffect(() => {
@@ -211,7 +216,7 @@ export default function Home() {
       const credentials = { code: data.room.code, playerId: data.playerId, token: data.token, name: name.trim() };
       identityRef.current = credentials;
       revisionRef.current = 0;
-      sessionStorage.setItem("red-button-session", JSON.stringify(credentials));
+      try { sessionStorage.setItem("red-button-session", JSON.stringify(credentials)); } catch { /* This tab can still play without storage. */ }
       setIdentity(credentials);
       setCode(data.room.code);
       const url = new URL(window.location.href);
@@ -282,7 +287,15 @@ export default function Home() {
         <div className="header-actions"><span className="header-note"><span className="status-dot" /> 一起玩的心理戰</span><button className="header-control" type="button" onClick={toggleTheme} aria-label={`切換至${theme === "day" ? "夜晚" : "日間"}風格`}>{theme === "day" ? "☾ 夜晚" : "☼ 日間"}</button><button className="header-control" type="button" aria-pressed={soundEnabled} onClick={toggleSound}>♪ 音效{soundEnabled ? "開" : "關"}</button></div>
       </header>
 
-      {!room ? (
+      {!room && identity ? (
+        <section className="reconnect-panel" role="status" aria-live="polite">
+          <div className="eyebrow"><span>✦</span> 房間 {identity.code}</div>
+          <h1>正在找回房間</h1>
+          <p>{notice || "正在重新連線，請稍等一下。"}</p>
+          <button className="secondary-button" type="button" onClick={() => reset()}>返回首頁</button>
+          <small>若離線太久，可能需要重新加入房間。</small>
+        </section>
+      ) : !room ? (
         <section className="landing">
           <div className="intro">
             <div className="eyebrow"><span>✦</span> 一場關於自制力的挑戰</div>
